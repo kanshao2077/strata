@@ -26,7 +26,7 @@
   <section id="images">
    <h2><span data-i="images"></span>图片序列<small class="badge" id="count"></small><span class="grow"></span><button class="quiet" id="import" data-i="replace">换一组</button><button class="icon" id="clear" title="清空图片，可撤销" data-i="trash"></button></h2>
    <div id="strip"><div id="list"></div><button id="more" class="dashed" data-i="add">添加图片</button></div>
-   <div class="tip" id="demoTip"></div>
+   <div class="tip" id="demoTip" role="status"></div>
   </section>
   <div class="privacy" data-i="shield">本机处理，图片不上传</div>
  </aside>
@@ -98,7 +98,7 @@
 </dialog>
 <dialog id="instructions">
  <h2>STRATA<span class="grow"></span><button data-close class="icon" data-i="close" title="关闭"></button></h2>
- <h3>导入后直接出图</h3><p>拖入一组图片，或点「添加图片」选择文件。点「换一组」自动替换整组并按原比例长拼。默认不裁图，保留水印。想补图就点「追加图片」或逐张粘贴。将单张图片拖到已有画面或缩略图上可直接替换，也可以双击缩略图换图。</p><h3>调整顺序</h3><p>拖动缩略图或用箭头排序，第一张是主图。清空和删除只会改变当前拼图。</p>
+ <h3>导入后直接出图</h3><p>拖入一组图片，或点「导入图片」选择文件。点「换一组」自动替换整组并按原比例长拼。默认不裁图，保留水印。想补图就点「追加图片」或逐张粘贴。将单张图片拖到已有画面或缩略图上可直接替换，也可以双击缩略图换图。添加品牌标志时，可把一张图片拖到水印面板的「选择 Logo」上。</p><h3>调整顺序</h3><p>拖动缩略图或用箭头排序，第一张是主图。清空和删除只会改变当前拼图。</p>
  <h3>切换模板，调整取景</h3><p>「自动长拼」根据图片数量自动算出高度。固定比例会按格子裁剪。拖动画面取景，用下方的加减按钮缩放当前图片，双击还原。拖动两张图之间的接缝可以调节分配的空间。再点一次「自动长拼」可以还原所有图片的完整取景。间距和字号以 1080 像素宽为基准，导出时会等比缩放。</p>
  <h3>字体与署名</h3><p>在「水印」里点文字样张或「字体库」。输入名字，点选样张后应用。两侧箭头可以在作品上逐款试字。字距按字号的百分比计算，点旁边的还原按钮可恢复推荐值。样张使用本机字体，缺少时自动替换。可导入 TTF、OTF、WOFF 或 WOFF2，仅在当前页面使用。请使用自己有权使用的字体。</p><h3>水印和导出</h3><p>自动选位会优先使用模板留白或较平整的角落。可以单独添加黑底栏或白底栏，也可以直接拖动署名，或导入透明 PNG 标志。示例署名只用于预览。自动宽度会参考最宽的原图，最多 2160 像素。超长图片会等比缩小以适应导出上限。导出前请检查水印和尺寸。</p>
  <h3>本机存储</h3><p>作品只在当前页面处理，关闭后不保留。浏览器允许时会在本机记住水印设置和缩小后的 Logo，删除文字或 Logo 也会清除相应记录。隐私模式或移动文件可能导致设置失效。使用 ⌘ / Ctrl + Z 撤销，加 Shift 重做。</p>

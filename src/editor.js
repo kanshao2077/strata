@@ -126,16 +126,20 @@ function syncMark(){
  range('size',logo?w.lsize:w.size,logo?'%':' px');range('opacity',w.opacity,'%');
  $('wmTip').textContent=logo&&!w.logo?'推荐使用透明背景 PNG。':!logo&&!w.text?(s.demo?'tempo 仅作预览，导出前请填写署名。':'填写署名后，水印会出现在画布上。'):!logo&&faces[w.font]?.custom?'导入的字体仅在本次打开期间有效。':'可拖动水印，设置自动保存在本机。'
 }
+function imageHint(){
+ if(s.demo||!s.frames.length)return '拖入或粘贴图片，自动长拼';
+ return matchMedia('(max-width: 850px)').matches?'点缩略图，再用箭头调整顺序':'拖动排序 · 双击缩略图换图'
+}
 function sync(relist=true){
  historyUI();s.selected=clamp(s.selected,0,Math.max(0,s.frames.length-1));if(relist)updateList();
  $('clear').disabled=!s.frames.length;$('export').disabled=!s.frames.length||loading;
  const fresh=s.demo||!s.frames.length;
- $('demo').hidden=!s.demo;$('demoTip').textContent=fresh?'拖入图片即可自动长拼':'拖动排序 · 双击缩略图换图';
+ $('demo').hidden=!s.demo;$('demoTip').textContent=imageHint();
  $('images').classList.toggle('fresh',fresh);
- $('import').innerHTML=icon(fresh?'add':'replace')+(fresh?'导入':'换一组');
- $('import').title='重新导入整组图片，自动长拼，保留个人水印';$('import').setAttribute('aria-label',$('import').title);
+ $('import').innerHTML=icon(fresh?'add':'replace')+(fresh?'导入图片':'换一组');
+ $('import').title=fresh?'导入图片，自动长拼':'重新导入整组图片，自动长拼，保留个人水印';$('import').setAttribute('aria-label',$('import').title);
  $('compare').disabled=!s.frames.length;
- $('more').innerHTML=icon('add')+(fresh?'添加图片':'追加图片');
+ $('more').innerHTML=icon('add')+(fresh?'导入图片':'追加图片');
  $('count').textContent=s.frames.length;
  all('.template').forEach((el,i)=>activate(el,s.theme===i));
  all('#ratios button').forEach(el=>activate(el,s.ratio===el.dataset.value));

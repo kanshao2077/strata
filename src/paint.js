@@ -188,9 +188,12 @@ function paintTemplates(){
 }
 function place(){
  if(!layoutNow||!s.frames.length)return;
- const W=viewport.clientWidth-68,H=viewport.clientHeight-(stage.classList.contains('full')?36:12);
+ const full=stage.classList.contains('full');
+ const W=viewport.clientWidth-68,H=viewport.clientHeight-(full?36:12);
  const ar=layoutNow.W/layoutNow.H;
- const w=Math.min(W,Math.max(Math.min(stage.classList.contains('full')?1:W<410?94:132,W),Math.round(H*ar)));
+ // Keep tall strips legible in the enlarged view and let the viewport scroll.
+ const minW=full?Math.round(H*.75):W<410?94:132;
+ const w=Math.min(W,Math.max(minW,Math.round(H*ar)));
  paper.style.width=w+'px';paper.style.height=Math.round(w/ar)+'px'
 }
 function paint(){

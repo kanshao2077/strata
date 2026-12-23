@@ -1,4 +1,4 @@
-let from=null,addMode=false;
+let from=null,addMode=false,tipTimer;
 function choose(index=null,append=false){
  addMode=append;
  replaceAt=index;$('files').multiple=index===null;$('files').click()
@@ -18,6 +18,9 @@ function reorder(i,j){
 function remove(i){
  remember();s.frames.splice(i,1);s.splits={};if(s.selected>i)s.selected--;if(!s.frames.length)s.demo=false;sync()
 }
+function drawThumb(thumb,f){
+ photo(thumb.getContext('2d'),{...f,x:.5,y:.5,z:1},{w:thumb.width,h:thumb.height,x:0,y:0},1,1)
+}
 function updateList(){
  const list=$('list');list.replaceChildren();
  s.frames.forEach((f,i)=>{
@@ -25,7 +28,7 @@ function updateList(){
   row.innerHTML='<span class="grip">'+icon('grip')+'</span>';
   const tile=button('',f.name+' · 选择第 '+(i+1)+' 张',()=>selectImage(i));tile.className='thumb';tile.dataset.no=num(i+1);
   const thumb=document.createElement('canvas');thumb.width=500;thumb.height=204;
-  photo(thumb.getContext('2d'),{...f,x:.5,y:.5,z:1},{w:500,h:204,x:0,y:0},1,1);
+  drawThumb(thumb,f);
   tile.append(thumb);row.append(tile);tile.ondblclick=()=>s.demo?choose():choose(i);const tools=document.createElement('div');tools.className='tools';
   const up=button('up','前移',()=>reorder(i,i-1)),down=button('lower','后移',()=>reorder(i,i+1));
   up.disabled=i===0;down.disabled=i===s.frames.length-1;tools.append(up,down);
@@ -39,12 +42,15 @@ function updateList(){
  })
 }
 async function importPhotos(files,at=null,append=false){
- if(loading||!files.length)return;loading=true;$('export').disabled=true;
- const next=[];let failed=0;
+ if(loading){notify('正在读取上一组图片，请稍候');return}
+ if(!files.length)return;loading=true;$('export').disabled=true;
+ clearTimeout(tipTimer);
+ const next=[],started=performance.now(),tip=$('demoTip');let failed=0;
  for(const file of files){
+  if(performance.now()-started>250)tip.textContent='正在读取 '+(next.length+failed+1)+' / '+files.length;
   try{const image=await readPhoto(file);next.push(newFrame(image,file.name))}catch{failed++}
  }
- loading=false;
+ loading=false;tip.textContent=imageHint();
  if(!next.length){$('export').disabled=!s.frames.length;notify('无法读取图片，请使用 PNG、JPG 或 WebP');return}
  remember();
  const replacing=at!==null&&!s.demo&&s.frames[at];
@@ -53,9 +59,15 @@ async function importPhotos(files,at=null,append=false){
  else{
   s.demo=false;s.frames=next;s.selected=0;s.splits={};s.ratio='原图';
   if([3,4].includes(s.theme))themeSet(0);
-  $('width').value='auto';viewport.scrollTop=0;$('strip').scrollTop=0;$('strip').scrollLeft=0
+  $('width').value='auto';viewport.scrollTop=0;$('list').scrollTop=0;$('list').scrollLeft=0
  }
- sync();notify((replacing?'已替换第 '+(at+1)+' 张':append?'已追加 '+next.length+' 张图片':'已自动拼接 '+next.length+' 张图片')+(failed?'，跳过 '+failed+' 个无法读取的文件':''))
+ sync();
+ tip.textContent=replacing?'已替换第 '+(at+1)+' 张':append?'已追加 '+next.length+' 张图片':'已自动拼接 '+next.length+' 张图片';
+ tipTimer=setTimeout(()=>{tip.textContent=imageHint()},2200);
+ if(failed)notify('已跳过 '+failed+' 个无法读取的文件');
+ if(append){
+  const list=$('list');list.scrollTop=list.scrollHeight;list.scrollLeft=list.scrollWidth
+ }
 }
 async function loadLogo(file){
  if(!file)return;
@@ -72,6 +84,7 @@ $('logoFile').onchange=e=>{loadLogo(e.target.files[0]);e.target.value=''};
 for(const id of ['import','empty'])$(id).onclick=()=>choose();
 $('more').onclick=()=>choose(null,!s.demo&&!!s.frames.length);
 $('logoPick').onclick=()=>$('logoFile').click();
+$('logoPick').title='选择或拖入一张 Logo 图片';
 $('clear').onclick=()=>{remember();s.frames=[];s.selected=0;s.demo=false;s.splits={};sync();notify('已清空画布，可以撤销')};
 $('undo').onclick=()=>travel(true);$('redo').onclick=()=>travel(false);
 $('resetLayout').onclick=()=>{remember();themeSet(s.theme);sync(false)};
@@ -79,6 +92,7 @@ let levels=0,dropTarget=null;
 const isFiles=e=>Array.from(e.dataTransfer.types).includes('Files');
 document.addEventListener('dragenter',e=>{if(isFiles(e)&&!document.querySelector('dialog[open]')){levels++;$('drop').hidden=false}});
 function targetAt(e){
+ if(e.target.closest('#logoSettings'))return 'logo';
  if(s.demo)return null;
  if(e.target.closest('#more'))return 'append';
  const row=e.target.closest('.frame');
@@ -91,11 +105,11 @@ function resetDrop(){levels=0;$('drop').hidden=true;dropTarget=null;all('.receiv
 document.addEventListener('dragover',e=>{
  if(!isFiles(e))return;e.preventDefault();if(document.querySelector('dialog[open]'))return;
  const n=Array.from(e.dataTransfer.items).filter(x=>x.kind==='file').length;
- const target=n===1?targetAt(e):e.target.closest('#more')&&!s.demo?'append':null;
+ const target=n===1||e.target.closest('#logoSettings')?targetAt(e):e.target.closest('#more')&&!s.demo?'append':null;
  if(dropTarget===target&&!$('drop').hidden&&$('drop').dataset.ready==='yes')return;
  dropTarget=target;$('drop').hidden=false;$('drop').dataset.ready='yes';
  $('drop').classList.toggle('partial',target!==null);
- $('dropText').textContent=target===null?(s.demo?'松开后自动拼成长图':'松开后换整组，自动拼成长图'):target==='append'?'松开后追加图片':'松开后替换第 '+(target+1)+' 张';
+ $('dropText').textContent=target==='logo'?'松开后设为 Logo':target===null?(s.demo?'松开后自动拼成长图':'松开后换整组，自动拼成长图'):target==='append'?'松开后追加图片':'松开后替换第 '+(target+1)+' 张';
  all('.receiving').forEach(el=>el.classList.remove('receiving'));
  if(typeof target==='number'){
   all('.frame')[target]?.classList.add('receiving');
@@ -106,7 +120,12 @@ document.addEventListener('dragleave',e=>{if(isFiles(e)&&--levels<=0){resetDrop(
 document.addEventListener('drop',e=>{
  if(!isFiles(e))return;e.preventDefault();const files=Array.from(e.dataTransfer.files),target=targetAt(e);
  resetDrop();$('drop').dataset.ready='';
- if(!document.querySelector('dialog[open]'))importPhotos(files,files.length===1&&typeof target==='number'?target:null,target==='append')
+ if(document.querySelector('dialog[open]'))return;
+ if(target==='logo'){
+  if(files.length===1)loadLogo(files[0]);else notify('请只拖入一张 Logo 图片');
+  return
+ }
+ importPhotos(files,files.length===1&&typeof target==='number'?target:null,target==='append')
 });
 document.addEventListener('paste',e=>{
  if(document.querySelector('dialog[open]'))return;
@@ -201,7 +220,9 @@ document.addEventListener('pointerup',finish);document.addEventListener('pointer
 function full(){
  stage.classList.toggle('full');const b=stage.classList.contains('full');
  $('focus').innerHTML=icon(b?'collapse':'expand');$('focus').title=b?'退出预览 (Esc)':'放大预览';$('focus').setAttribute('aria-label',$('focus').title);
- preview.style.cursor=b?'zoom-out':'';place()
+ preview.style.cursor=b?'zoom-out':'';place();
+ const cell=layoutNow.cells[s.selected];
+ if(cell)viewport.scrollTop=Math.max(0,cell.y*paper.offsetHeight/layoutNow.H)
 }
 $('focus').onclick=full;preview.onclick=()=>{if(stage.classList.contains('full'))full()};
 document.addEventListener('keydown',e=>{
@@ -231,7 +252,8 @@ function saveState(){
  $('width').options[0].textContent=$('width').value==='auto'?'自动 · '+w+' px':'自动 · 推荐';
  $('summary').textContent=invalid?'请输入宽度':outSize(layoutNow)+'  ·  '+s.frames.length+' 张  ·  '+(actualMark()?'含'+(s.wm.kind==='logo'?' Logo':'文字水印'):'无水印');
  $('warning').textContent=invalid?'宽度应为 240 到 8192 之间的整数。':large?($('width').value==='auto'?'图片过长，请减少张数或选择固定画布比例。':'超出尺寸上限，请改用自动宽度。'):s.wm.enabled&&!actualMark()?'还没设置个人水印。直接保存将导出无水印图片。':s.demo?'当前导出的是示例图片。':'';
- $('download').disabled=invalid||large;$('dimensions').textContent=invalid?'自定义尺寸':outSize(layoutNow)
+ if(s.demo&&demoQuality!=='full'&&!invalid&&!large)$('warning').textContent=demoQuality==='loading'?'正在加载清晰示例图。你也可以直接导入自己的图片。':'网络连接失败，当前示例仅供低清预览。';
+ $('download').disabled=invalid||large||(s.demo&&demoQuality==='loading');$('dimensions').textContent=invalid?'自定义尺寸':outSize(layoutNow)
 }
 for(const id of ['format','width','quality','custom'])$(id).oninput=saveState;
 $('export').onclick=()=>{paint();saveState();$('saveDialog').showModal()};
@@ -276,6 +298,23 @@ $('compare').onclick=()=>{
  });
  $('lookbook').showModal()
 };
+const demoFull='DEMO_FULL';
+let demoQuality=demoFull?'loading':'full';
+async function refineDemo(canvas){
+ // Frames and undo snapshots share this demo canvas. Never replace the current project.
+ try{
+  const img=await decode(demoFull);
+  canvas.getContext('2d').drawImage(img,0,0);
+  demoQuality='full'
+ }catch{demoQuality='preview'}
+ $('demo').textContent=demoQuality==='full'?'示例':'示例 · 低清';
+ if(!s.demo)return;
+ if(demoQuality==='full'){
+  all('.thumb canvas').forEach((c,i)=>drawThumb(c,s.frames[i]));
+  paint();paintTemplates()
+ }
+ if($('saveDialog').open)saveState()
+}
 async function init(){
  buildControls();
  try{
@@ -288,10 +327,20 @@ async function init(){
    if(typeof url==='string'&&url.startsWith('data:image/png;base64,'))s.wm.logo={url,img:await decode(url)}
   }
  }catch{}
- try{
-  const img=await decode('data:image/png;base64,DEMO_DATA');
-  if(s.demo)s.frames=[newFrame(img,'远景',0,416),newFrame(img,'中景',416,407),newFrame(img,'人物',823,409)]
- }catch{s.demo=false}
- sync()
+ let img;
+ try{img=await decode('DEMO_INITIAL')}
+ catch{s.demo=false;sync();return}
+ if(!s.demo)return;
+ if(demoFull){
+  const canvas=document.createElement('canvas');canvas.width=928;canvas.height=1232;
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  img=canvas
+ }
+ s.frames=[newFrame(img,'远景',0,416),newFrame(img,'中景',416,407),newFrame(img,'人物',823,409)];
+ sync();
+ if(demoFull){
+  if(document.readyState==='complete')refineDemo(img);
+  else window.addEventListener('load',()=>refineDemo(img),{once:true})
+ }
 }
 init();
