@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>STRATA · 电影拼图</title>
+<!--TAB_ICONS-->
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand" aria-label="STRATA"><svg viewBox="0 0 36 30" width="32" height="27" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"><path d="M7 5h22l4 5H3zM7 12h22l4 5H3zM7 19h22l4 5H3z"/></g></svg>STRATA</div>
+ <div class="grow"></div>
+ <nav><button class="icon" id="undo" title="撤销 (⌘ Z)" data-i="undo"></button><button class="icon" id="redo" title="重做 (⇧ ⌘ Z)" data-i="redo"></button></nav>
+ <button class="icon" id="help" title="使用帮助" data-i="help"></button>
+
+ <button class="btn primary" id="export" data-i="down">导出图片</button>
+</header>
+<main>
+ <aside class="left">
+  <section id="gallery">
+   <h2><span data-i="layout"></span>拼接模板<span class="grow"></span><button class="quiet" id="compare" data-i="expand">对比</button></h2>
+   <div id="templates"></div>
+  </section>
+  <section id="images">
+   <h2><span data-i="images"></span>图片序列<small class="badge" id="count"></small><span class="grow"></span><button class="quiet" id="import" data-i="replace">换一组</button><button class="icon" id="clear" title="清空图片，可撤销" data-i="trash"></button></h2>
+   <div id="strip"><div id="list"></div><button id="more" class="dashed" data-i="add">添加图片</button></div>
+   <div class="tip" id="demoTip"></div>
+  </section>
+  <div class="privacy" data-i="shield">本机处理，图片不上传</div>
+ </aside>
+ <section id="stage" aria-label="拼图预览">
+  <div class="stageTop"><span data-i="size"></span><span id="dimensions" class="mono"></span><span id="demo" class="badge">示例</span><div class="grow"></div><button id="focus" class="icon" title="放大预览" data-i="expand"></button></div>
+  <div id="viewport">
+   <div id="paper"><canvas id="preview" aria-label="拖动图片取景，拖动接缝调整构图，拖动水印移动位置"></canvas><div id="handles"></div><div id="outline"></div></div>
+   <button id="empty" class="dashed"><span data-i="images"></span><strong>拖入或选择图片</strong><span>自动拼成长图 · 支持粘贴</span></button>
+  </div>
+  <div id="foot">
+   <div id="crop"><span data-i="crop"></span><span id="current"></span><i></i><button id="less" class="icon" title="缩小这张图" data-i="minus"></button><output class="mono" id="zoom">100%</output><button id="plus" class="icon" title="放大这张图" data-i="add"></button><i></i><button class="icon" id="recenter" title="重置这张图的缩放和位置" data-i="reset"></button></div>
+   <div id="guide" class="tip"></div>
+  </div>
+ </section>
+ <aside class="right">
+  <div class="tabs" role="tablist" aria-label="编辑属性"><button role="tab" id="layoutTab" aria-controls="composition" aria-selected="true">画布</button><button role="tab" id="markTab" aria-controls="mark" aria-selected="false">水印</button></div>
+  <section id="composition" role="tabpanel" aria-labelledby="layoutTab">
+   <h2><span data-i="sliders"></span>画布设置<span class="grow"></span><button id="resetLayout" class="quiet" title="重置间距、底色、边距和分隔线" data-i="reset">重置</button></h2>
+   <div class="field"><label>画布比例</label><div id="ratios"></div></div>
+   <div class="field line"><label for="gap">图片间距</label><input type="range" id="gap" min="0" max="64"><output id="gapOut"></output></div>
+   <div class="field line"><label for="pad">边距</label><input type="range" id="pad" min="0" max="150"><output id="padOut"></output></div>
+   <div class="field line"><label>画布底色</label><div id="swatches"></div><label for="bg" id="bgPicker" title="自定义底色"><span data-i="pipette"></span><input id="bg" type="color"></label></div>
+  </section>
+  <section id="mark" hidden role="tabpanel" aria-labelledby="markTab">
+   <h2>显示水印<span class="grow"></span><button id="enable" type="button" role="switch" aria-label="显示水印"></button></h2>
+   <div id="waterControls">
+    <div class="segment" id="kinds"><button data-value="text" data-i="type">文字</button><button data-value="logo" data-i="photo">Logo</button></div>
+    <div id="textSettings">
+     <div class="textwrap"><input id="signature" maxlength="60" aria-label="输入水印文字" placeholder="输入你的署名" autocomplete="off" spellcheck="false"><button id="erase" class="icon" title="清除文字" data-i="close"></button></div>
+     <div class="typeRow">
+      <button id="facePrev" class="icon" aria-label="上一款字体" title="上一款字体"><svg viewBox="0 0 24 24" width="18" height="18"><path d="m14 6-6 6 6 6" stroke="currentColor" fill="none" stroke-width="1.6"/></svg></button>
+      <button id="font" aria-haspopup="dialog" aria-controls="typeBook" title="打开水印字体库"><canvas width="520" height="106" aria-hidden="true"></canvas><span id="faceName"></span></button>
+      <button id="faceNext" class="icon" aria-label="下一款字体" title="下一款字体"><svg viewBox="0 0 24 24" width="18" height="18"><path d="m10 6 6 6-6 6" stroke="currentColor" fill="none" stroke-width="1.6"/></svg></button>
+     </div>
+     <div class="line faceActions"><button id="typeOpen" aria-haspopup="dialog" aria-controls="typeBook" data-i="layout">字体库 <span id="faceTotal">16</span></button><select id="ink" aria-label="文字颜色"><option value="auto">自动颜色</option><option value="white">白色</option><option value="black">黑色</option></select></div>
+    </div>
+    <div id="logoSettings" class="line" hidden><button id="logoPick" class="dashed" data-i="add">选择 Logo</button><canvas id="logoThumb" width="92" height="60"></canvas><button id="logoRemove" class="icon" title="移除 Logo" data-i="trash"></button></div>
+    <div id="tintLine" hidden class="line field"><label for="tint">标志颜色</label><select id="tint"><option value="origin">保留原色</option><option value="white">纯白</option><option value="black">纯黑</option></select></div>
+    <div class="line field"><label for="band">落款</label><select id="band"><option value="none">跟随模板</option><option value="dark">独立黑底栏</option><option value="light">独立白底栏</option></select></div>
+    <div class="line field"><label for="position">位置</label><select id="position"><option value="auto">自动选位</option><option value="br">右下角</option><option value="bc">底部居中</option><option value="bl">左下角</option><option value="tl">左上角</option><option value="tc">顶部居中</option><option value="tr">右上角</option><option value="center">正中央</option><option value="custom" disabled>自由位置</option></select></div>
+    <div class="field line"><label for="size" id="sizeLabel">字号</label><input id="size" type="range" min="12" max="80"><output id="sizeOut"></output></div>
+    <div class="field line" id="trackingRow"><label for="tracking">字距</label><input id="tracking" type="range" min="-5" max="40" step="1"><output id="trackingOut"></output><button id="natural" class="icon" title="恢复这款字体的推荐字距" data-i="reset"></button></div>
+    <div class="field line"><label for="opacity">不透明度</label><input id="opacity" type="range" min="5" max="100"><output id="opacityOut"></output></div>
+    <div class="tip" id="wmTip"></div>
+   </div>
+  </section>
+ </aside>
+</main>
+<div id="drop" hidden><span data-i="images"></span><span id="dropText">松开后自动拼成长图</span></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple id="files" hidden>
+<input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" id="logoFile" hidden>
+<dialog id="saveDialog">
+ <h2><span data-i="down"></span>导出图片<span class="grow"></span><button data-close class="icon" data-i="close" title="关闭"></button></h2>
+ <div class="field line"><label for="format">图片格式</label><select id="format"><option value="png">PNG · 无损</option><option value="jpeg">JPG · 高画质</option></select></div>
+ <div class="field line"><label for="width">图片宽度</label><select id="width"><option value="auto">自动 · 推荐</option><option>1080</option><option>1440</option><option>2160</option><option>3240</option><option>4320</option><option value="custom">自定义</option></select></div>
+ <div class="field line" id="customRow" hidden><label for="custom">宽度 px</label><input type="number" id="custom" min="240" max="8192" step="1" value="1080"></div>
+ <div class="field line" id="qualityRow" hidden><label for="quality">画质</label><input id="quality" type="range" min="60" max="100" value="95"><output id="qualityOut"></output></div>
+ <p id="summary"></p><p id="warning"></p>
+ <button class="primary btn" id="download" data-i="down">保存到本机</button>
+</dialog>
+<dialog id="lookbook"><h2>模板对比<span class="grow"></span><button data-close class="icon" title="关闭" data-i="close"></button></h2><div id="looks"></div></dialog>
+<dialog id="typeBook" aria-labelledby="typeTitle">
+ <h2 id="typeTitle">水印字体<span class="grow"></span><button data-close class="icon" data-i="close" title="关闭字体库"></button></h2>
+ <div id="typeBar"><div class="textwrap"><input id="typeText" maxlength="60" aria-label="试排你的署名" placeholder="输入署名，预览全部字体" autocomplete="off" spellcheck="false"><button id="clearType" class="icon" title="清空试排" data-i="close"></button></div><button id="loadFace" class="btn" data-i="add" title="从本机选择字体文件，仅在当前页面使用">导入字体</button></div>
+ <input type="file" accept=".woff2,.woff,.ttf,.otf" hidden id="typeFile">
+ <div id="specimens"></div>
+ <div id="typeLegend"><span id="typeDetail" aria-live="polite"></span><span class="grow"></span><button id="useFace" class="btn primary">应用字体</button></div>
+</dialog>
+<dialog id="instructions">
+ <h2>STRATA<span class="grow"></span><button data-close class="icon" data-i="close" title="关闭"></button></h2>
+ <h3>导入后直接出图</h3><p>拖入一组图片，或点「添加图片」选择文件。点「换一组」自动替换整组并按原比例长拼。默认不裁图，保留水印。想补图就点「追加图片」或逐张粘贴。将单张图片拖到已有画面或缩略图上可直接替换，也可以双击缩略图换图。</p><h3>调整顺序</h3><p>拖动缩略图或用箭头排序，第一张是主图。清空和删除只会改变当前拼图。</p>
+ <h3>切换模板，调整取景</h3><p>「自动长拼」根据图片数量自动算出高度。固定比例会按格子裁剪。拖动画面取景，用下方的加减按钮缩放当前图片，双击还原。拖动两张图之间的接缝可以调节分配的空间。再点一次「自动长拼」可以还原所有图片的完整取景。间距和字号以 1080 像素宽为基准，导出时会等比缩放。</p>
+ <h3>字体与署名</h3><p>在「水印」里点文字样张或「字体库」。输入名字，点选样张后应用。两侧箭头可以在作品上逐款试字。字距按字号的百分比计算，点旁边的还原按钮可恢复推荐值。样张使用本机字体，缺少时自动替换。可导入 TTF、OTF、WOFF 或 WOFF2，仅在当前页面使用。请使用自己有权使用的字体。</p><h3>水印和导出</h3><p>自动选位会优先使用模板留白或较平整的角落。可以单独添加黑底栏或白底栏，也可以直接拖动署名，或导入透明 PNG 标志。示例署名只用于预览。自动宽度会参考最宽的原图，最多 2160 像素。超长图片会等比缩小以适应导出上限。导出前请检查水印和尺寸。</p>
+ <h3>本机存储</h3><p>作品只在当前页面处理，关闭后不保留。浏览器允许时会在本机记住水印设置和缩小后的 Logo，删除文字或 Logo 也会清除相应记录。隐私模式或移动文件可能导致设置失效。使用 ⌘ / Ctrl + Z 撤销，加 Shift 重做。</p>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body></html>
